@@ -70,8 +70,8 @@ export function MoviePage({ id }: { id: number }) {
   const year = movie?.release_year ?? details?.year ?? null
   const runtime = movie?.runtime ?? details?.runtime ?? null
   const releaseDate = movie?.release_date ?? details?.releaseDate ?? null
-  // Une date connue et future : le film n'est pas encore sorti, inutile de
-  // proposer de le marquer vu. Sans date connue, on ne bloque rien.
+  // Date de sortie future : purement informatif. On ne bloque plus « Vu »,
+  // car TMDB met parfois une date placeholder pour des films déjà dispos.
   const notYetReleased = !!releaseDate && releaseDate > today()
   const asMovie = details && {
     id,
@@ -107,11 +107,9 @@ export function MoviePage({ id }: { id: number }) {
       <div className="show__controls">
         {!movie && asMovie && (
           <div className="movie__actions">
-            {!notYetReleased && (
-              <button className="btn btn--primary" onClick={() => addMovies([{ movie: asMovie, watchedAt: today() }])}>
-                Vu
-              </button>
-            )}
+            <button className="btn btn--primary" onClick={() => addMovies([{ movie: asMovie, watchedAt: today() }])}>
+              Vu
+            </button>
             <button className="btn btn--ghost" onClick={() => addToWatchlist(asMovie)}>
               À voir
             </button>
@@ -119,7 +117,7 @@ export function MoviePage({ id }: { id: number }) {
         )}
 
         <ActionBar>
-          {movie && (movie.status === 'watched' || !notYetReleased) && (
+          {movie && (
             <ActionButton
               icon={movie.status === 'watched' ? '✓' : '👁️'}
               label={movie.status === 'watched' ? 'Vu' : 'Marquer vu'}
