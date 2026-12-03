@@ -24,14 +24,28 @@ export type WideSearch = { results: TvShow[]; via?: string; tried: string[] }
  */
 export async function searchShowsWide(query: string): Promise<WideSearch> {
   const direct = await searchShows(query)
-  if (direct.length || !tmdbConfigured) return { results: direct, tried: [] }
+  if (!tmdbConfigured) return { results: direct, tried: [] }
+
+  // TVmaze renvoie souvent du flou (« Mascarade » → « Máscara », « Mascarado »…)
+  // sans jamais la série cherchée. Tant qu'aucun résultat ne porte un nom
+  // proche de la requête, on consulte aussi TMDB et on met ses trouvailles
+  // en tête, le flou TVmaze restant dessous.
+  const wanted = normalizeTitle(query)
+  const hasClose = direct.some((s) => {
+    const n = normalizeTitle(s.name)
+    return n.includes(wanted) || wanted.includes(n)
+  })
+  if (hasClose) return { results: direct, tried: [] }
 
   const tried = await originalTitlesFor(query)
   for (const candidate of tried.slice(0, 3)) {
     const hits = await searchShows(candidate)
-    if (hits.length) return { results: hits, via: candidate, tried }
+    if (hits.length) {
+      const ids = new Set(hits.map((h) => h.id))
+      return { results: [...hits, ...direct.filter((d) => !ids.has(d.id))], via: candidate, tried }
+    }
   }
-  return { results: [], tried }
+  return { results: direct, tried }
 }
 
 type Candidate = { data: ShowWithEpisodes; enough: boolean }
